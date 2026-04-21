@@ -1,0 +1,28 @@
+const jwt = require("jsonwebtoken");
+require("dotenv").config();
+
+const authenticate = (expectedRole) => (req, res, next) => {
+  const authHeader = req.headers.authorization;
+  const token = authHeader && authHeader.startsWith("Bearer ")
+    ? authHeader.split(" ")[1]
+    : null;
+
+  if (!token) {
+    return res.status(401).json({ message: "Unauthorized: token missing" });
+  }
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    if (expectedRole && decoded.role !== expectedRole) {
+      return res.status(403).json({ message: "Forbidden: invalid role" });
+    }
+
+    req.user = decoded;
+    next();
+  } catch (error) {
+    return res.status(401).json({ message: "Unauthorized: invalid token" });
+  }
+};
+
+module.exports = authenticate;
